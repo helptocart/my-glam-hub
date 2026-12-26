@@ -3,10 +3,13 @@ services:
     name: my-glam-hub-dm-webhook
     runtime: python
     plan: free
-    buildCommand: ""
+    buildCommand: pip install -r requirements.txt
     startCommand: python3 -m src.dm_webhook
     healthCheckPath: /health
+    autoDeployTrigger: commit
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
       - key: META_VERIFY_TOKEN
         value: my_glam_hub_verify
       - key: META_ACCESS_TOKEN
