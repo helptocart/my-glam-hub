@@ -1,0 +1,39 @@
+{
+  "video_id": "IND-TEST-WALK01",
+  "pipeline": "INDIA",
+  "look_code": "#TEST01",
+  "video_title": "Pastel Butter-Yellow Shirt & Baggy Jeans Try-On",
+  "model_id": "M_18_25_01",
+  "model_display_name": "Aarav (Young Men 18-25)",
+  "model_reference_images": [
+    "/home/antigravity/my_glam_hub/character_sheets/refs/M_18_25_01_front.jpg"
+  ],
+  "product_images_dir": "/home/antigravity/my_glam_hub/data/product_images/IND-TEST-WALK01",
+  "tryon_frames_dir": "/home/antigravity/my_glam_hub/data/tryon_frames/IND-TEST-WALK01",
+  "output_video_path": "/home/antigravity/my_glam_hub/data/videos/IND-TEST-WALK01.mp4",
+  "overlay": {
+    "top_badge": "#TEST01  |  MYNTRA",
+    "price_drop_badge": "",
+    "product_line": "Pastel Yellow Shirt + Baggy Jeans",
+    "price_line": "Add price in tracker",
+    "cta_line": "Comment \"LINK\" or tap bio",
+    "disclosure_line": "#affiliate #ad  |  My.Glam.Hub"
+  },
+  "prompts": {
+    "tryon_image_prompt": "Same South Asian young man (Aarav, 6'1, athletic) wearing exact pastel butter-yellow rolled-sleeve casual shirt, relaxed light-wash blue denim jeans, and white sneakers.",
+    "video_360_prompt": "Smooth 9:16 vertical studio fashion reel. Start from the exact standing/step-1 frame. The model walks 2 slow, natural confident steps forward toward the camera with subtle arm swing and realistic cotton shirt and relaxed denim movement, then comes to a smooth stop and stands tall facing the camera with one hand loosely tucked in his front jeans pocket and a soft confident smile. Steady camera, soft diffused daylight, clean light-grey studio backdrop, true pastel yellow color and fabric texture, no flickering, no face drift, no outfit morphing, no text overlays.",
+    "negative_prompt": "flickering, face change, extra limbs, distorted hands, outfit morphing, watermark, rating badge, camera shake"
+  },
+  "products": [
+    {
+      "product_name": "Pastel Butter-Yellow Casual Shirt",
+      "category": "Shirt",
+      "platform_store": "Myntra",
+      "price_original": 0,
+      "price_current": 0,
+      "price_drop_alert": "NO",
+      "affiliate_link": "",
+      "product_url": ""
+    }
+  ]
+}
