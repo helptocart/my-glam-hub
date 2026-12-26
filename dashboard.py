@@ -29,7 +29,17 @@ from src.excel_tracker import DEFAULT_EXCEL_PATH, ExcelTracker
 from src.guards import get_upcoming_festivals, load_settings
 from src.intake_and_checker import check_tracker_links, ingest_manual_product, ingest_trending_file
 from src.link_bio_generator import DEFAULT_DOCS_DIR, generate_link_bio
+from src.security import (
+    ALLOWED_VIDEO_EXTS,
+    MAX_JSON_BODY_BYTES,
+    SecurityError,
+    SlidingWindowRateLimiter,
+    redact_secrets_in_text,
+    safe_resolve_child,
+    scan_repo_for_secrets,
+)
 from src.service_manager import ServiceManager
+from src.usage_meter import UsageLimitExceeded, UsageMeter
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_VIDEOS_DIR = BASE_DIR / "data" / "videos"
@@ -295,6 +305,19 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     </section>
 
     <section class="panel">
+      <div class="panel-head">
+        <h2>Dependency Usage Meter &amp; Safety Guard <span id="usageOverallBadge" class="badge">OK</span></h2>
+        <div class="actions">
+          <button id="scanSecBtn">Run Security Scan</button>
+          <button id="resetUsageBtn">Reset Counters</button>
+        </div>
+      </div>
+      <div id="securitySummary" class="fest" style="margin-bottom:10px">Checking secret hygiene...</div>
+      <div class="services" id="usageMeters"></div>
+      <div id="usageAlerts" class="fest" style="margin-top:10px"></div>
+    </section>
+
+    <section class="panel">
       <h2>Upcoming Festival &amp; Season Priorities</h2>
       <div class="fest" id="festivals">Loading...</div>
     </section>
@@ -515,7 +538,61 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         ? data.festivals.map(f => `• <strong>${esc(f.name)}</strong> (${esc(f.pipeline)}, in ${esc(f.days_away)}d) — ${esc(f.categories.join(", "))}`).join("<br/>")
         : "No festival lead windows active today.";
 
+      const sec = data.security || {};
+      const secEl = document.getElementById("securitySummary");
+      if (sec.ok) {
+        const permNote = sec.env_status && sec.env_status.permissions_safe === false ? " (⚠️ tighten .env permissions)" : "";
+        secEl.innerHTML = `<span class="badge approved">SECRETS SAFE</span> .gitignore protects .env · 0 hardcoded leaks found${esc(permNote)}`;
+      } else {
+        secEl.innerHTML = `<span class="badge rejected">SECURITY ALERT</span> ${esc(sec.finding_count || 0)} finding(s) detected — click Run Security Scan for details.`;
+      }
+
+      const usage = data.usage || {overall_status: "OK", services: [], alerts: []};
+      const overallBadge = document.getElementById("usageOverallBadge");
+      const oStatus = String(usage.overall_status || "OK").toUpperCase();
+      overallBadge.textContent = oStatus;
+      overallBadge.className = "badge " + (oStatus === "STOPPED" ? "rejected" : (oStatus === "WARNING" ? "pending" : "approved"));
+
+      document.getElementById("usageMeters").innerHTML = (usage.services || []).map(u => {
+        const barColor = u.status === "STOPPED" ? "#f43f5e" : (u.status === "WARNING" ? "#f59e0b" : "#10b981");
+        const w = Math.min(100, Number(u.pct || 0));
+        return `<div class="svc" style="display:grid;gap:6px;align-items:stretch">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <strong>${esc(u.label)}</strong>
+            <span class="badge ${u.status === "STOPPED" ? "rejected" : (u.status === "WARNING" ? "pending" : "approved")}">${esc(u.status)}</span>
+          </div>
+          <div style="background:#0f172a;border-radius:999px;height:7px;overflow:hidden">
+            <div style="width:${w}%;height:100%;background:${barColor}"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;color:var(--muted)">
+            <span>${esc(u.count)} / ${esc(u.limit)} per ${esc(u.window)} (${esc(u.pct)}%)</span>
+            <button class="${u.manual_stop ? "on" : "off"}" style="padding:4px 9px;font-size:0.74rem" onclick="toggleMeterStop('${esc(u.service)}', ${!u.manual_stop})">
+              ${u.manual_stop ? "Resume" : "Stop"}
+            </button>
+          </div>
+        </div>`;
+      }).join("");
+
+      const alertsEl = document.getElementById("usageAlerts");
+      alertsEl.innerHTML = (usage.alerts || []).length
+        ? "<strong>Recent Usage Alerts:</strong><br/>" + usage.alerts.slice(0, 5).map(a =>
+            `• [${esc(a.status)}] ${esc(a.message)} <span style="opacity:0.65">(${esc(a.time)})</span>`
+          ).join("<br/>")
+        : "No usage warnings or auto-stops triggered.";
+
       renderRows();
+    }
+
+    async function toggleMeterStop(service, stopped) {
+      const res = await fetch("/api/usage/stop", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({service, stopped})
+      });
+      const out = await res.json();
+      if (!out.ok) { toast(out.error || "Could not update safety stop", true); return; }
+      toast(`${service}: ${stopped ? "Manually STOPPED" : "Resumed"}`);
+      loadState();
     }
 
     async function toggleSvc(name, running) {
@@ -567,13 +644,28 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     document.getElementById("searchBox").addEventListener("input", renderRows);
     document.getElementById("refreshBtn").onclick = () => { loadState(); toast("Refreshed"); };
+    document.getElementById("scanSecBtn").onclick = async () => {
+      const res = await fetch("/api/security/scan", {method: "POST"});
+      const d = await res.json();
+      if (!d.ok) { toast(d.error || "Scan failed", true); return; }
+      const r = d.report;
+      toast(r.ok ? "Security scan passed: 0 secret leaks!" : `Found ${r.finding_count} security issue(s)!`, !r.ok);
+      loadState();
+    };
+    document.getElementById("resetUsageBtn").onclick = async () => {
+      const res = await fetch("/api/usage/reset", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+      const d = await res.json();
+      if (!d.ok) { toast(d.error || "Reset failed", true); return; }
+      toast("Usage counters reset");
+      loadState();
+    };
     document.getElementById("checkLinksBtn").onclick = async () => {
       toast("Checking stock & prices...");
       const res = await fetch("/api/check-links", {method: "POST"});
       const d = await res.json();
       if (!d.ok) { toast(d.error || "Link check failed", true); return; }
       const s = d.summary;
-      toast(`Checked ${s.checked}: ${s.in_stock} in stock, ${s.out_of_stock} OOS, ${s.broken_links} broken, ${s.unreachable} unreachable`);
+      toast(`Checked ${s.checked}: ${s.in_stock} in stock, ${s.out_of_stock} OOS, ${s.broken_links} broken, ${s.blocked_urls || 0} blocked${s.stopped_by_limit ? " (STOPPED at limit)" : ""}`);
       loadState();
     };
     document.getElementById("importTrendingBtn").onclick = async () => {
@@ -605,21 +697,41 @@ def create_handler(
     settings_path: Optional[Path] = None,
     trending_csv: Path = DEFAULT_TRENDING_CSV,
     jobs_dir: Optional[Path] = None,
+    usage_path: Optional[Path] = None,
 ):
+    meter = UsageMeter(usage_path) if usage_path else UsageMeter()
+    write_limiter = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
+
     class DashboardHandler(BaseHTTPRequestHandler):
+        def _apply_security_headers(self) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: https:; media-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+            )
+
         def _send_json(self, payload: dict, status: int = 200) -> None:
             raw = json.dumps(payload).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(raw)))
+            self._apply_security_headers()
             self.end_headers()
             self.wfile.write(raw)
 
         def _read_json(self) -> dict:
             length = int(self.headers.get("Content-Length", "0"))
+            if length > MAX_JSON_BODY_BYTES:
+                raise SecurityError("Request body too large (max 1 MB).")
             if length <= 0:
                 return {}
-            return json.loads(self.rfile.read(length).decode("utf-8"))
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("JSON payload must be an object.")
+            return data
 
         def _mgr(self) -> ServiceManager:
             return ServiceManager(settings_path) if settings_path else ServiceManager()
@@ -631,6 +743,7 @@ def create_handler(
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(raw)))
+                self._apply_security_headers()
                 self.end_headers()
                 self.wfile.write(raw)
                 return
@@ -646,14 +759,20 @@ def create_handler(
                         "rows": rows,
                         "festivals": get_upcoming_festivals(),
                         "models": list_models(),
+                        "usage": meter.get_snapshot(),
+                        "security": scan_repo_for_secrets(BASE_DIR),
                     }
                 )
                 return
 
             if path.startswith("/videos/"):
-                filename = Path(unquote(path[len("/videos/"):])).name
-                target = (videos_dir / filename).resolve()
-                if not filename or target.parent != videos_dir.resolve() or not target.is_file():
+                raw_name = unquote(path[len("/videos/"):])
+                try:
+                    target = safe_resolve_child(videos_dir, raw_name)
+                except SecurityError as exc:
+                    self._send_json({"error": str(exc)}, status=400)
+                    return
+                if target.suffix.lower() not in ALLOWED_VIDEO_EXTS or not target.is_file():
                     self._send_json({"error": "Video not found"}, status=404)
                     return
                 data = target.read_bytes()
@@ -661,6 +780,7 @@ def create_handler(
                 self.send_response(200)
                 self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(data)))
+                self._apply_security_headers()
                 self.end_headers()
                 self.wfile.write(data)
                 return
@@ -669,10 +789,49 @@ def create_handler(
 
         def do_POST(self) -> None:  # noqa: N802
             path = urlparse(self.path).path
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            allowed, _ = write_limiter.allow(client_ip)
+            if not allowed:
+                self._send_json({"ok": False, "error": "Too many requests — please slow down."}, status=429)
+                return
             try:
                 body = self._read_json()
-            except json.JSONDecodeError:
-                self._send_json({"ok": False, "error": "Invalid JSON"}, status=400)
+            except SecurityError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=413)
+                return
+            except (json.JSONDecodeError, ValueError) as exc:
+                self._send_json({"ok": False, "error": f"Invalid JSON: {exc}"}, status=400)
+                return
+
+            # Allow resetting/resuming usage guards even if dashboard_writes hit limit
+            if path == "/api/usage/reset":
+                service = str(body.get("service", "")).strip() or None
+                try:
+                    snap = meter.reset(service)
+                    self._send_json({"ok": True, "usage": snap})
+                except KeyError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+
+            if path == "/api/usage/stop":
+                service = str(body.get("service", "")).strip()
+                stopped = bool(body.get("stopped", True))
+                try:
+                    snap = meter.set_manual_stop(service, stopped)
+                    self._send_json({"ok": True, "usage": snap})
+                except KeyError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+
+            if path == "/api/security/scan":
+                report = scan_repo_for_secrets(BASE_DIR)
+                self._send_json({"ok": True, "report": report})
+                return
+
+            try:
+                meter.consume("dashboard_writes", 1)
+            except UsageLimitExceeded as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=429)
                 return
 
             if path == "/api/auto-post":
@@ -748,16 +907,18 @@ def create_handler(
                     row = ingest_manual_product(**kwargs)
                     self._send_json({"ok": True, "row": row}, status=201)
                 except (ValueError, TypeError) as exc:
-                    self._send_json({"ok": False, "error": str(exc)}, status=400)
+                    self._send_json({"ok": False, "error": redact_secrets_in_text(str(exc))}, status=400)
                 return
 
             if path == "/api/check-links":
                 cfg = load_settings(settings_path) if settings_path else self._mgr().load()
                 try:
-                    summary = check_tracker_links(excel_path=excel_path, docs_dir=docs_dir, settings=cfg)
+                    summary = check_tracker_links(
+                        excel_path=excel_path, docs_dir=docs_dir, settings=cfg, usage_meter=meter
+                    )
                     self._send_json({"ok": True, "summary": summary})
                 except Exception as exc:
-                    self._send_json({"ok": False, "error": str(exc)}, status=400)
+                    self._send_json({"ok": False, "error": redact_secrets_in_text(str(exc))}, status=400)
                 return
 
             if path == "/api/import-trending":
@@ -767,8 +928,9 @@ def create_handler(
                         feed_path=trending_csv,
                         excel_path=excel_path,
                         docs_dir=docs_dir,
-                        limit=int(body.get("limit", 3)),
+                        limit=min(20, max(1, int(body.get("limit", 3)))),
                         settings=cfg,
+                        usage_meter=meter,
                     )
                     if jobs_dir is not None:
                         kwargs["jobs_dir"] = jobs_dir
@@ -776,8 +938,10 @@ def create_handler(
                     self._send_json(
                         {"ok": True, "added_count": res["added_count"], "skipped": res["skipped"]}
                     )
+                except UsageLimitExceeded as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, status=429)
                 except Exception as exc:
-                    self._send_json({"ok": False, "error": str(exc)}, status=400)
+                    self._send_json({"ok": False, "error": redact_secrets_in_text(str(exc))}, status=400)
                 return
 
             if path == "/api/rebuild-bio":

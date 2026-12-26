@@ -34,13 +34,20 @@ from src.excel_tracker import DEFAULT_EXCEL_PATH, ExcelTracker
 from src.guards import SmartDMGuard, load_settings
 from src.instagram_publisher import POST_MAP_PATH, _default_graph_request, load_post_map
 from src.intake_and_checker import _save_tracker_rows
+from src.security import MAX_JSON_BODY_BYTES, SlidingWindowRateLimiter, redact_secrets_in_text
+from src.usage_meter import UsageLimitExceeded, UsageMeter
 from telegram_bot import load_env_file
 
 
-def verify_meta_signature(raw_body: bytes, signature_header: str, app_secret: str) -> bool:
-    """Validate Meta's X-Hub-Signature-256 HMAC header when META_APP_SECRET is set."""
+def verify_meta_signature(
+    raw_body: bytes,
+    signature_header: str,
+    app_secret: str,
+    require_secret: bool = False,
+) -> bool:
+    """Validate Meta's X-Hub-Signature-256 HMAC header."""
     if not app_secret:
-        return True  # Verification skipped if user did not configure META_APP_SECRET
+        return not require_secret
     if not signature_header or not signature_header.startswith("sha256="):
         return False
     expected = "sha256=" + hmac.new(
@@ -96,6 +103,7 @@ class CommentDMProcessor:
         dry_run: bool = False,
         graph_request: Callable[[str, str, Optional[dict]], dict] = _default_graph_request,
         settings: Optional[dict] = None,
+        usage_meter: Optional[UsageMeter] = None,
     ) -> None:
         load_env_file()
         self.excel_path = Path(excel_path)
@@ -103,8 +111,13 @@ class CommentDMProcessor:
         self.access_token = (access_token if access_token is not None else os.getenv("META_ACCESS_TOKEN", "")).strip()
         self.ig_user_id = (ig_user_id if ig_user_id is not None else os.getenv("IG_USER_ID", "")).strip()
         self.dry_run = dry_run
-        self._graph = graph_request
+        self._raw_graph = graph_request
+        self._meter = usage_meter or UsageMeter()
         self.guard = SmartDMGuard(settings or load_settings())
+
+    def _graph(self, method: str, endpoint: str, params: Optional[dict] = None) -> dict:
+        self._meter.consume("meta_graph_api", 1)
+        return self._raw_graph(method, endpoint, params)
 
     def _find_rows_for_media(self, media_id: str, comment_text: str) -> tuple[str, list[dict]]:
         tracker = ExcelTracker(self.excel_path)
@@ -144,6 +157,12 @@ class CommentDMProcessor:
         video_id, rows = self._find_rows_for_media(media_id, text)
         if not rows:
             return {"action": "skipped", "reason": "no_matching_video", "comment_id": comment_id}
+
+        try:
+            self._meter.consume("dm_replies", 1)
+            self._meter.consume("dm_replies_daily", 1)
+        except UsageLimitExceeded as exc:
+            return {"action": "stopped_by_limit", "reason": str(exc), "comment_id": comment_id}
 
         look_code = str(rows[0].get("Look_Code", "#LOOK"))
         dm_text = format_product_dm(rows)
@@ -260,13 +279,18 @@ def create_webhook_handler(
     processor: CommentDMProcessor,
     verify_token: str = "",
     app_secret: str = "",
+    require_signature: bool = False,
 ):
+    ip_limiter = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
+
     class WebhookHandler(BaseHTTPRequestHandler):
         def _send(self, status: int, body: str, content_type: str = "application/json") -> None:
             raw = body.encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             self.wfile.write(raw)
 
@@ -291,10 +315,23 @@ def create_webhook_handler(
             if urlparse(self.path).path != "/webhook":
                 self._send(404, json.dumps({"error": "Not found"}))
                 return
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            allowed, _ = ip_limiter.allow(client_ip)
+            if not allowed:
+                self._send(429, json.dumps({"ok": False, "error": "Rate limit exceeded"}))
+                return
+            try:
+                processor._meter.consume("webhook_requests", 1)
+            except UsageLimitExceeded as exc:
+                self._send(429, json.dumps({"ok": False, "error": str(exc)}))
+                return
             length = int(self.headers.get("Content-Length", "0"))
+            if length > MAX_JSON_BODY_BYTES:
+                self._send(413, json.dumps({"ok": False, "error": "Payload too large"}))
+                return
             raw_body = self.rfile.read(length) if length > 0 else b"{}"
             sig = self.headers.get("X-Hub-Signature-256", "")
-            if not verify_meta_signature(raw_body, sig, app_secret):
+            if not verify_meta_signature(raw_body, sig, app_secret, require_secret=require_signature):
                 self._send(403, json.dumps({"error": "Invalid signature"}))
                 return
             try:
@@ -302,7 +339,7 @@ def create_webhook_handler(
                 results = processor.process_webhook_payload(payload)
                 self._send(200, json.dumps({"ok": True, "results": results}))
             except Exception as exc:
-                self._send(400, json.dumps({"ok": False, "error": str(exc)}))
+                self._send(400, json.dumps({"ok": False, "error": redact_secrets_in_text(str(exc))}))
 
         def log_message(self, format: str, *args) -> None:
             return
@@ -327,9 +364,15 @@ def main() -> None:
 
     verify_token = os.getenv("META_VERIFY_TOKEN", "my_glam_hub_verify").strip()
     app_secret = os.getenv("META_APP_SECRET", "").strip()
+    require_sig = os.getenv("REQUIRE_META_SIGNATURE", "false").strip().lower() in ("1", "true", "yes")
     server = ThreadingHTTPServer(
         ("0.0.0.0", args.port),
-        create_webhook_handler(processor, verify_token=verify_token, app_secret=app_secret),
+        create_webhook_handler(
+            processor,
+            verify_token=verify_token,
+            app_secret=app_secret,
+            require_signature=require_sig,
+        ),
     )
     print(f"My.Glam.Hub Comment-to-DM Webhook listening on http://0.0.0.0:{args.port}/webhook (dry_run={args.dry_run})")
     try:

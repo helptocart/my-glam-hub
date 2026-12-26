@@ -39,6 +39,8 @@ if str(BASE_DIR) not in sys.path:
 from src.excel_tracker import COLUMNS, DEFAULT_EXCEL_PATH, ExcelTracker
 from src.guards import check_price_drop, get_upcoming_festivals, load_settings
 from src.link_bio_generator import DEFAULT_DOCS_DIR, generate_link_bio
+from src.security import neutralize_formula, validate_file_upload, validate_http_url
+from src.usage_meter import UsageLimitExceeded, UsageMeter
 from src.video_studio import JOBS_DIR, export_job_manifests
 
 STORE_RULES: list[tuple[str, str, str]] = [
@@ -186,7 +188,7 @@ def _save_tracker_rows(tracker: ExcelTracker, rows: list[dict]) -> None:
             c.font = font
         ws.freeze_panes = "A2"
         for r in rows:
-            ws.append([r.get(col, "") for col in COLUMNS])
+            ws.append([neutralize_formula(r.get(col, "")) for col in COLUMNS])
         wb.save(tracker.excel_path)
     else:
         tracker._write_all_csv(rows)
@@ -197,12 +199,14 @@ def check_tracker_links(
     docs_dir: Path = DEFAULT_DOCS_DIR,
     settings: Optional[dict] = None,
     fetcher: Callable[[str], tuple[int, str]] = default_fetch_page,
+    usage_meter: Optional[UsageMeter] = None,
 ) -> dict:
     """Check every product URL in the tracker for stock, broken links, and 20%+ price drops."""
     cfg = settings or load_settings()
     threshold = float(cfg.get("price_drop_threshold_pct", 20.0))
     tracker = ExcelTracker(excel_path)
     rows = tracker.read_all()
+    meter = usage_meter or UsageMeter()
 
     summary = {
         "checked": 0,
@@ -210,6 +214,8 @@ def check_tracker_links(
         "out_of_stock": 0,
         "broken_links": 0,
         "unreachable": 0,
+        "blocked_urls": 0,
+        "stopped_by_limit": False,
         "new_price_drops": [],
     }
 
@@ -218,6 +224,16 @@ def check_tracker_links(
         url = str(r.get("Product_URL", "")).strip()
         if not url:
             continue
+        try:
+            url = validate_http_url(url, "Product_URL", block_private=True)
+        except ValueError:
+            summary["blocked_urls"] += 1
+            continue
+        try:
+            meter.consume("link_checks", 1)
+        except UsageLimitExceeded:
+            summary["stopped_by_limit"] = True
+            break
         summary["checked"] += 1
         try:
             code, body = fetcher(url)
@@ -357,14 +373,20 @@ def ingest_trending_file(
     jobs_dir: Path = JOBS_DIR,
     limit: int = 3,
     settings: Optional[dict] = None,
+    usage_meter: Optional[UsageMeter] = None,
 ) -> dict:
     """Import top trending products from a simple CSV or JSON file into the tracker."""
     path = Path(feed_path)
     if not path.is_file():
         raise FileNotFoundError(f"Trending feed file not found: {path}")
 
+    raw_bytes = path.read_bytes()
+    validate_file_upload(path.name, raw_bytes, kind="feed")
+    meter = usage_meter or UsageMeter()
+    meter.consume("trending_imports", 1)
+
     if path.suffix.lower() == ".json":
-        items = json.loads(path.read_text(encoding="utf-8"))
+        items = json.loads(raw_bytes.decode("utf-8"))
     else:
         with open(path, "r", encoding="utf-8", newline="") as f:
             items = list(csv.DictReader(f))

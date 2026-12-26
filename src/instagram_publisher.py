@@ -39,6 +39,8 @@ if str(BASE_DIR) not in sys.path:
 from src.excel_tracker import DEFAULT_EXCEL_PATH, ExcelTracker
 from src.guards import inject_disclosures, load_settings
 from src.intake_and_checker import _save_tracker_rows
+from src.security import redact_secrets_in_text, validate_http_url
+from src.usage_meter import UsageMeter
 from telegram_bot import load_env_file
 
 GRAPH_VERSION = "v21.0"
@@ -119,7 +121,7 @@ def _default_graph_request(
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
+        detail = redact_secrets_in_text(exc.read().decode("utf-8", errors="replace"))
         raise RuntimeError(f"Meta Graph API HTTP {exc.code} on {endpoint}: {detail}") from exc
 
 
@@ -131,11 +133,17 @@ class InstagramPublisher:
         access_token: Optional[str] = None,
         ig_user_id: Optional[str] = None,
         graph_request: Callable[[str, str, Optional[dict]], dict] = _default_graph_request,
+        usage_meter: Optional[UsageMeter] = None,
     ) -> None:
         load_env_file()
         self.access_token = (access_token if access_token is not None else os.getenv("META_ACCESS_TOKEN", "")).strip()
         self.ig_user_id = (ig_user_id if ig_user_id is not None else os.getenv("IG_USER_ID", "")).strip()
-        self._graph = graph_request
+        self._raw_graph = graph_request
+        self._meter = usage_meter or UsageMeter()
+
+    def _graph(self, method: str, endpoint: str, params: Optional[dict] = None) -> dict:
+        self._meter.consume("meta_graph_api", 1)
+        return self._raw_graph(method, endpoint, params)
 
     def _require_creds(self) -> None:
         if not self.access_token or not self.ig_user_id:
@@ -180,6 +188,7 @@ class InstagramPublisher:
         dry_run: bool = False,
         poll_delay: int = 5,
     ) -> dict:
+        video_url = validate_http_url(video_url, "video_url", block_private=True)
         tracker = ExcelTracker(excel_path)
         all_rows = tracker.read_all()
         matching = [r for r in all_rows if str(r.get("Video_ID", "")) == video_id]
@@ -203,6 +212,7 @@ class InstagramPublisher:
             }
 
         self._require_creds()
+        self._meter.consume("ig_reels_publish", 1)
         container = self._graph(
             "POST",
             f"{self.ig_user_id}/media",
@@ -216,7 +226,7 @@ class InstagramPublisher:
         )
         creation_id = str(container.get("id", ""))
         if not creation_id:
-            raise RuntimeError(f"Meta API did not return creation_id: {container}")
+            raise RuntimeError(f"Meta API did not return creation_id: {redact_secrets_in_text(str(container))}")
 
         self.wait_until_ready(creation_id, delay_seconds=poll_delay)
 
@@ -227,7 +237,7 @@ class InstagramPublisher:
         )
         media_id = str(published.get("id", ""))
         if not media_id:
-            raise RuntimeError(f"Meta API publish failed: {published}")
+            raise RuntimeError(f"Meta API publish failed: {redact_secrets_in_text(str(published))}")
 
         save_post_mapping(media_id, video_id, path=post_map_path)
         for r in all_rows:

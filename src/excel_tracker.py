@@ -23,6 +23,7 @@ except ImportError:
     HAS_OPENPYXL = False
 
 from src.guards import attach_sub_id, check_price_drop, inject_disclosures, is_duplicate_product, load_settings
+from src.security import neutralize_formula, validate_http_url, validate_identifier, validate_safe_text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_EXCEL_PATH = BASE_DIR / "data" / ("my_glam_hub_tracker.xlsx" if HAS_OPENPYXL else "my_glam_hub_tracker.csv")
@@ -112,7 +113,7 @@ class ExcelTracker:
             writer = csv.DictWriter(f, fieldnames=COLUMNS)
             writer.writeheader()
             for row in rows:
-                writer.writerow({c: row.get(c, "") for c in COLUMNS})
+                writer.writerow({c: neutralize_formula(row.get(c, "")) for c in COLUMNS})
 
     def add_product_row(
         self,
@@ -135,7 +136,26 @@ class ExcelTracker:
         skip_duplicate_check: bool = False,
         settings: Optional[dict] = None,
     ) -> dict:
-        """Append a single per-product row with compliance tags, Sub-ID, and price-drop check."""
+        """Append a single per-product row with security checks, compliance tags, Sub-ID, and price-drop check."""
+        video_id = validate_identifier(video_id, "Video_ID")
+        look_code = validate_identifier(look_code, "Look_Code", allow_hash=True)
+        model_id = validate_identifier(model_id, "Model_ID")
+        pipe = pipeline.strip().upper()
+        if pipe not in {"INDIA", "INTL"}:
+            raise ValueError(f"Invalid pipeline: {pipeline}")
+        video_title = validate_safe_text(video_title, "Video_Title", max_len=200, allow_empty=False)
+        tags = validate_safe_text(tags, "Tags", max_len=400)
+        hashtags = validate_safe_text(hashtags, "Hashtags", max_len=400)
+        product_name = validate_safe_text(product_name, "Product_Name", max_len=200, allow_empty=False)
+        category = validate_safe_text(category, "Category", max_len=80, allow_empty=False)
+        platform_store = validate_safe_text(platform_store, "Platform_Store", max_len=80, allow_empty=False)
+        affiliate_link = validate_http_url(affiliate_link, "Affiliate_Link")
+        product_url = validate_http_url(product_url, "Product_URL")
+        price_orig_val = float(price_original)
+        price_cur_val = float(price_current)
+        if price_orig_val < 0 or price_cur_val < 0:
+            raise ValueError("Prices cannot be negative.")
+
         cfg = settings or load_settings()
         existing = self.read_all()
         cooldown = int(cfg.get("duplicate_cooldown_days", 30))
@@ -144,11 +164,10 @@ class ExcelTracker:
 
         auto_post = bool(cfg.get("auto_post", False))
         approval_status = "APPROVED" if auto_post else "PENDING"
-        pipe = pipeline.upper()
         safe_hashtags = inject_disclosures(hashtags, pipeline=pipe, settings=cfg)
         tracked_link = attach_sub_id(affiliate_link, video_id=video_id, platform=pipe, look_code=look_code)
         threshold = float(cfg.get("price_drop_threshold_pct", 20.0))
-        is_drop, drop_pct = check_price_drop(float(price_original), float(price_current), threshold)
+        is_drop, drop_pct = check_price_drop(price_orig_val, price_cur_val, threshold)
 
         post_state = "QUEUED" if auto_post else "WAITING"
         row_data = {
@@ -161,8 +180,8 @@ class ExcelTracker:
             "Product_Name": product_name,
             "Category": category,
             "Platform_Store": platform_store,
-            "Price_Original": float(price_original),
-            "Price_Current": float(price_current),
+            "Price_Original": price_orig_val,
+            "Price_Current": price_cur_val,
             "Affiliate_Link": tracked_link,
             "Product_URL": product_url,
             "Stock_Status": stock_status,
@@ -178,15 +197,16 @@ class ExcelTracker:
             "Created_At": datetime.now().isoformat(timespec="seconds"),
         }
 
+        safe_row = {c: neutralize_formula(row_data[c]) for c in COLUMNS}
         if self._use_xlsx:
             wb = load_workbook(self.excel_path)
             ws = wb[SHEET_NAME]
-            ws.append([row_data[c] for c in COLUMNS])
+            ws.append([safe_row[c] for c in COLUMNS])
             wb.save(self.excel_path)
         else:
             with open(self.excel_path, "a", encoding="utf-8", newline="") as f:
                 writer = csv.DictWriter(f, fieldnames=COLUMNS)
-                writer.writerow(row_data)
+                writer.writerow(safe_row)
 
         return row_data
 
