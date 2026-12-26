@@ -34,6 +34,12 @@ DEFAULT_LIMITS: dict[str, dict] = {
         "limit": 10,
         "warn_pct": 80,
     },
+    "kaggle_gpu_jobs": {
+        "label": "Kaggle Free GPU Renders",
+        "window": "day",
+        "limit": 10,
+        "warn_pct": 80,
+    },
     "dm_replies": {
         "label": "Auto Comment-to-DM Replies",
         "window": "hour",

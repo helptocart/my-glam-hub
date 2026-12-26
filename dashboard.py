@@ -28,6 +28,7 @@ from urllib.parse import unquote, urlparse
 from src.excel_tracker import DEFAULT_EXCEL_PATH, ExcelTracker
 from src.guards import get_upcoming_festivals, load_settings
 from src.intake_and_checker import check_tracker_links, ingest_manual_product, ingest_trending_file
+from src.kaggle_renderer import load_kaggle_credentials, prepare_kaggle_bundle
 from src.link_bio_generator import DEFAULT_DOCS_DIR, generate_link_bio
 from src.security import (
     ALLOWED_VIDEO_EXTS,
@@ -520,6 +521,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
               <button class="approve" onclick="decide('${vid}', 'APPROVED')">✅ Approve &amp; Queue</button>
               <button class="reject" onclick="decide('${vid}', 'REJECTED')">❌ Reject</button>
             </div>
+            <button onclick="stageKaggle('${vid}')">🚀 Prepare Free Kaggle GPU Job</button>
           </div>`;
       }).join("") : '<div class="empty">All caught up — no videos waiting for approval.</div>';
 
@@ -615,6 +617,18 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       if (!out.ok) { toast(out.error || "Update failed", true); return; }
       toast(`${video_id} → ${decision} (link-in-bio synced)`);
       loadState();
+    }
+
+    async function stageKaggle(video_id) {
+      toast(`Preparing Kaggle GPU bundle for ${video_id}...`);
+      const res = await fetch("/api/kaggle-stage", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({video_id})
+      });
+      const out = await res.json();
+      if (!out.ok) { toast(out.error || "Kaggle staging failed", true); return; }
+      toast(`Kaggle GPU bundle ready for ${video_id}! Double-click RENDER_ON_KAGGLE.bat to render.`);
     }
 
     document.getElementById("addForm").onsubmit = async (e) => {
@@ -940,6 +954,23 @@ def create_handler(
                     )
                 except UsageLimitExceeded as exc:
                     self._send_json({"ok": False, "error": str(exc)}, status=429)
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": redact_secrets_in_text(str(exc))}, status=400)
+                return
+
+            if path == "/api/kaggle-stage":
+                video_id = str(body.get("video_id", "")).strip()
+                try:
+                    k_user, _, _ = load_kaggle_credentials()
+                    kwargs = dict(
+                        video_id=video_id,
+                        kaggle_username=k_user,
+                        excel_path=excel_path,
+                    )
+                    if jobs_dir is not None:
+                        kwargs["jobs_dir"] = jobs_dir
+                    bundle = prepare_kaggle_bundle(**kwargs)
+                    self._send_json({"ok": True, "bundle": bundle})
                 except Exception as exc:
                     self._send_json({"ok": False, "error": redact_secrets_in_text(str(exc))}, status=400)
                 return

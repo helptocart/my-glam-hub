@@ -1,8 +1,11 @@
 # Secrets & local state
 .env
+kaggle.json
 *.log
 __pycache__/
 *.pyc
 .venv/
 venv/
 data/backups/
+data/kaggle_staging/
+data/usage_meter.json
