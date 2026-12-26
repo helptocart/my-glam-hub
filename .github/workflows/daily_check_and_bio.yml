@@ -1,0 +1,38 @@
+name: Daily Stock Check & Link-in-Bio Sync
+
+on:
+  schedule:
+    # 03:00 UTC = 08:30 AM IST daily
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-and-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check stock, broken links & 20% price drops
+        run: python -m src.intake_and_checker --check-links
+
+      - name: Rebuild Link-in-Bio & video job manifests
+        run: |
+          python -m src.cli --build-bio
+          python -m src.video_studio --build-jobs
+
+      - name: Commit updated tracker, bio page & backups
+        run: |
+          git config user.name "my-glam-hub-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/ docs/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: daily stock/price check & link-in-bio sync"
+            git push
+          fi

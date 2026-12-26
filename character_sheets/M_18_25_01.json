@@ -1,0 +1,20 @@
+{
+  "model_id": "M_18_25_01",
+  "display_name": "Aarav (Young Men 18-25)",
+  "gender": "male",
+  "age_bracket": "18-25",
+  "height": "6 ft 1 in (185 cm)",
+  "skin_tone": "slightly fair warm wheatish undertone, natural skin texture",
+  "build": "lean athletic aesthetic build, broad shoulders, well-proportioned frame",
+  "face_and_hair": "sharp masculine jawline, clean-groomed eyebrows, light stubble, voluminous dark wavy hair styled neatly",
+  "posture_and_vibe": "confident relaxed stance, approachable mass-pleasing smile, modern fashion lookbook presence",
+  "wardrobe_fit": ["Oversized T-Shirt", "Sweatshirt", "Casual Shirt", "Jeans", "Cargo Pant", "Streetwear"],
+  "camera_and_lighting": {
+    "aspect_ratio": "9:16",
+    "framing": "full-body to mid-shot studio fashion editorial with 360-degree turn sequence",
+    "lighting": "soft diffused daylight key light, subtle rim light to highlight fabric texture and true color",
+    "background": "clean minimalist neutral beige/light-grey studio backdrop"
+  },
+  "consistency_prompt": "Photorealistic South Asian young man aged 22, 6'1 tall, slightly fair warm skin tone, lean athletic masculine build, sharp jawline, light neat stubble, dark textured wavy hair, confident posture, natural studio fashion lighting, accurate garment drape and fabric texture",
+  "negative_prompt": "distorted hands, extra fingers, warped logo, altered garment color, blurry texture, plastic skin, inconsistent face"
+}

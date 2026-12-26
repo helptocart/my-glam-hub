@@ -1,0 +1,20 @@
+{
+  "model_id": "F_26_45_01",
+  "display_name": "Meera (Women 26-45)",
+  "gender": "female",
+  "age_bracket": "26-45",
+  "height": "5 ft 7 in (170 cm)",
+  "skin_tone": "slightly fair luminous warm undertone, natural skin detail",
+  "build": "fit elegant aesthetic build, tall graceful posture",
+  "face_and_hair": "refined timeless features, subtle elegant makeup, thick natural shoulder-to-mid-back wavy dark hair",
+  "posture_and_vibe": "poised dignified elegance, approachable warmth, premium editorial appeal",
+  "wardrobe_fit": ["Saree", "Anarkali Kurti", "Festive Suit", "Blazer", "Midi Dress", "Formal Shirt"],
+  "camera_and_lighting": {
+    "aspect_ratio": "9:16",
+    "framing": "full-body 360-degree drape view highlighting pleats, embroidery, and color depth",
+    "lighting": "soft balanced warm-neutral studio lighting for crisp texture rendering",
+    "background": "clean luxury minimalist beige studio backdrop"
+  },
+  "consistency_prompt": "Photorealistic South Asian woman aged 33, 5'7 tall, slightly fair luminous skin tone, fit elegant well-postured physique, thick natural dark wavy hair, subtle refined makeup, confident graceful stance, editorial fashion studio lighting, accurate saree and kurti drape and embroidery detail",
+  "negative_prompt": "distorted hands, extra fingers, messy pleats, altered embroidery, waxy skin, inconsistent face"
+}

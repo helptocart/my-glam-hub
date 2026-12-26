@@ -1,0 +1,49 @@
+{
+  "video_id": "INTL-DEMO-001",
+  "pipeline": "INTL",
+  "look_code": "#LOOK02",
+  "video_title": "Viral Cozy Sweatshirt Try-On Under $25",
+  "model_id": "F_18_25_01",
+  "model_display_name": "Ananya (Young Women 18-25)",
+  "model_reference_images": [
+    "/home/antigravity/my_glam_hub/character_sheets/refs/F_18_25_01_front.jpg",
+    "/home/antigravity/my_glam_hub/character_sheets/refs/F_18_25_01_three_quarter.jpg",
+    "/home/antigravity/my_glam_hub/character_sheets/refs/F_18_25_01_side.jpg"
+  ],
+  "product_images_dir": "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001",
+  "expected_product_images": [
+    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/01_front.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/02_back.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/03_side.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/04_texture.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/05_detail.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/06_styled.jpg"
+  ],
+  "tryon_frames_dir": "/home/antigravity/my_glam_hub/data/tryon_frames/INTL-DEMO-001",
+  "output_video_path": "/home/antigravity/my_glam_hub/data/videos/INTL-DEMO-001.mp4",
+  "overlay": {
+    "top_badge": "#LOOK02  |  TEMU",
+    "price_drop_badge": "DROP -24.14%",
+    "product_line": "Oversized Cream Knit Sweatshirt",
+    "price_line": "$22  (was $29)",
+    "cta_line": "Comment \"LINK\" or tap bio",
+    "disclosure_line": "#affiliate #ad  |  My.Glam.Hub"
+  },
+  "prompts": {
+    "tryon_image_prompt": "Photorealistic South Asian young woman aged 22, 5'6 tall, slightly fair glowing skin tone, slim toned well-postured figure, long natural glossy dark hair, soft minimal makeup, graceful fashion model pose, natural daylight studio lighting, faithful garment drape and texture, wearing exact Oversized Cream Knit Sweatshirt (Sweatshirt), global street-style lookbook, soft airy daylight simulation showing true dye color and fine textile texture, clean neutral ivory/cream studio backdrop, preserve exact garment color, print, stitching, embroidery, and fabric texture from reference product photos, 9:16 vertical full-body framing",
+    "video_360_prompt": "Smooth 9:16 vertical fashion try-on reel video. Photorealistic South Asian young woman aged 22, 5'6 tall, slightly fair glowing skin tone, slim toned well-postured figure, long natural glossy dark hair, soft minimal makeup, graceful fashion model pose, natural daylight studio lighting, faithful garment drape and texture wearing exact Oversized Cream Knit Sweatshirt (Sweatshirt). Model starts facing forward, walks slightly forward with natural confidence, executes a slow smooth 360-degree turn showing front drape, side silhouette, and back fit, then camera gently pushes in to reveal accurate fabric weave, texture, stitching, and true color under soft airy daylight simulation showing true dye color and fine textile texture. clean neutral ivory/cream studio backdrop. Ultra-realistic motion, steady camera, no flickering, no garment morphing.",
+    "negative_prompt": "distorted hands, extra fingers, artificial plastic skin, warped prints, changed outfit color, inconsistent face, flickering, morphing clothes, text overlay, watermark"
+  },
+  "products": [
+    {
+      "product_name": "Oversized Cream Knit Sweatshirt",
+      "category": "Sweatshirt",
+      "platform_store": "Temu",
+      "price_original": 29.0,
+      "price_current": 22.0,
+      "price_drop_alert": "DROP -24.14%",
+      "affiliate_link": "https://example.com/aff/temu-cream-sweatshirt?subid=INTL-DEMO-001_intl_look02&utm_source=intl&utm_medium=short_video&utm_campaign=intl-demo-001",
+      "product_url": "https://www.temu.com/goods/demo-cream-sweatshirt"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "model_id": "F_18_25_01",
+  "display_name": "Ananya (Young Women 18-25)",
+  "gender": "female",
+  "age_bracket": "18-25",
+  "height": "5 ft 6 in (168 cm)",
+  "skin_tone": "slightly fair natural warm glow, authentic skin texture",
+  "build": "slim toned aesthetic figure, graceful proportions, well-postured",
+  "face_and_hair": "expressive soft features, minimal natural makeup, long glossy natural dark hair with soft movement",
+  "posture_and_vibe": "poised energetic lookbook posture, warm mass-pleasing expression, natural confident turn",
+  "wardrobe_fit": ["Kurti", "Oversized Tee", "Co-ord Set", "Summer Dress", "Top", "Wide-Leg Pant"],
+  "camera_and_lighting": {
+    "aspect_ratio": "9:16",
+    "framing": "full-body lookbook framing with smooth 360-degree spin and fabric close-up",
+    "lighting": "soft airy daylight simulation showing true dye color and fine textile texture",
+    "background": "clean neutral ivory/cream studio backdrop"
+  },
+  "consistency_prompt": "Photorealistic South Asian young woman aged 22, 5'6 tall, slightly fair glowing skin tone, slim toned well-postured figure, long natural glossy dark hair, soft minimal makeup, graceful fashion model pose, natural daylight studio lighting, faithful garment drape and texture",
+  "negative_prompt": "distorted hands, extra fingers, artificial plastic skin, warped prints, changed outfit color, inconsistent face"
+}

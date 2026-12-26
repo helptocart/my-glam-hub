@@ -1,0 +1,49 @@
+name: Instagram Comment-to-DM Poller (100% GitHub Mode)
+
+on:
+  schedule:
+    # Runs every 30 minutes (only acts once Meta secrets are added in GitHub Settings)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  poll-comments:
+    runs-on: ubuntu-latest
+    env:
+      META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_USERNAME: ${{ secrets.IG_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Skip safely if Meta secrets are not configured yet
+        id: check
+        run: |
+          if [ -z "$META_ACCESS_TOKEN" ] || [ -z "$IG_USER_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "META_ACCESS_TOKEN / IG_USER_ID not set in GitHub Secrets yet — skipping safely."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Poll comments and send DMs
+        if: steps.check.outputs.ready == 'true'
+        run: python -m src.dm_webhook --poll-once
+
+      - name: Save replied comment IDs & DM counts
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          git config user.name "my-glam-hub-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update Instagram DM counts & replied comments"
+            git push
+          fi

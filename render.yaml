@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: my-glam-hub-dm-webhook
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 -m src.dm_webhook
+    healthCheckPath: /health
+    envVars:
+      - key: META_VERIFY_TOKEN
+        value: my_glam_hub_verify
+      - key: META_ACCESS_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: IG_USER_ID
+        sync: false
+      - key: IG_USERNAME
+        sync: false

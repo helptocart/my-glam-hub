@@ -1,0 +1,63 @@
+====================================================
+   My.Glam.Hub — Simple Laptop Setup Guide
+====================================================
+
+NO CODING NEEDED! Just follow these simple steps:
+
+STEP 1: Automatic One-Click Setup (First Time Only)
+---------------------------------------------------
+1. Double-click:  SETUP_MY_GLAM_HUB.bat
+2. It automatically:
+   - Installs/checks free Python
+   - Installs Excel (.xlsx) helper packages
+   - Installs/checks free FFmpeg (for video overlays)
+   - Creates all required folders and .env config
+   - Builds your link-in-bio page & video jobs
+   - Opens your dashboard right in the browser!
+
+(If it says "Python installed! Please close and re-run",
+just close the window and double-click SETUP_MY_GLAM_HUB.bat again.)
+
+(Tip: If Windows asks for permission, click "Yes" / "Run anyway".)
+
+STEP 2: Open Your Dashboard (Double-Click!)
+--------------------------------------------
+1. Double-click:  START_MY_GLAM_HUB.bat
+2. Your browser will open:  http://localhost:8000
+3. To open on your Android phone (same Wi-Fi), type
+   the second address shown in the black window!
+
+Inside the dashboard, you can:
+- Click "Approve & Queue" or "Reject" on pending videos
+- Click "+ Add Manual Outfit / Product Link" to paste a link
+- Click "Import Trending" to pull from data\trending_feed.csv
+- Click "Check Stock & Prices" to hide sold-out items
+- Flip "AUTO_POST" ON or OFF anytime
+- Click "Rebuild Link-in-Bio" to refresh docs\index.html
+
+STEP 3: Make Your 4 Consistent AI Model Portraits (Once)
+--------------------------------------------------------
+Open:  character_sheets\REFERENCE_SHEET_PROMPTS.md
+Paste each prompt into any free image generator and save
+the 4 portraits inside:  character_sheets\refs\
+
+STEP 4: Make Try-On Videos for Free (No Heavy Laptop Load)
+----------------------------------------------------------
+1. Upload  notebooks\MyGlamHub_Free_TryOn_Studio.ipynb
+   to Google Colab (https://colab.research.google.com)
+   using your single Google account.
+2. Run the cells to make your 9:16 vertical video.
+3. Save the finished MP4 inside:  data\videos\<Video_ID>.mp4
+4. Refresh your dashboard — the video plays right inside
+   your Approval Queue!
+
+DAILY CHECK (Optional Double-Click)
+-----------------------------------
+Double-click:  CHECK_LINKS_AND_PRICES.bat
+(Checks stock, broken links, and 20% price drops!)
+
+REMINDER FOR SECURITY
+---------------------
+Never share account passwords or API tokens in public chats.
+Keep your .env file private on your own laptop.
+====================================================

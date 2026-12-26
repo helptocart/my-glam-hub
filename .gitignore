@@ -1,0 +1,8 @@
+# Secrets & local state
+.env
+*.log
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/backups/

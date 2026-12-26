@@ -1,0 +1,55 @@
+{
+  "brand_name": "My.Glam.Hub",
+  "github_username": "helptocart",
+  "auto_post": false,
+  "schedule_ist": ["12:00", "18:00", "21:00"],
+  "schedule_tiktok": [],
+  "daily_video_target": 3,
+  "price_cap_inr": 3000,
+  "duplicate_cooldown_days": 30,
+  "price_drop_threshold_pct": 20,
+  "dm_rate_limit_per_hour": 30,
+  "dm_keywords": [
+    "link",
+    "lnk",
+    "price",
+    "pp",
+    "cost",
+    "buy",
+    "where",
+    "from",
+    "details",
+    "rate",
+    "url"
+  ],
+  "dm_spam_terms": [
+    "crypto",
+    "forex",
+    "earn money",
+    "whatsapp me",
+    "free followers",
+    "promote it"
+  ],
+  "pipelines": {
+    "INDIA": {
+      "platforms": ["IG", "YT", "FB"],
+      "stores": ["Myntra", "Flipkart", "Amazon India", "Meesho"],
+      "affiliate_networks": ["EarnKaro", "Cuelinks", "Amazon Associates India"],
+      "disclosure_tags": ["#affiliate", "#ad", "#MyGlamHubFinds"]
+    },
+    "INTL": {
+      "platforms": ["TT"],
+      "stores": ["Amazon US", "Temu", "AliExpress"],
+      "affiliate_networks": ["Amazon Associates US", "Temu Affiliate", "AliExpress Portals"],
+      "disclosure_tags": ["#affiliate", "#ad", "#TikTokMadeMeBuyIt"]
+    }
+  },
+  "services": {
+    "scraper": false,
+    "video_queue": false,
+    "auto_poster": false,
+    "dm_listener": false,
+    "link_checker": false,
+    "cloud_backup": false
+  }
+}

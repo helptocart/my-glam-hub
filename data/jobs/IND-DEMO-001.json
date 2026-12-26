@@ -1,0 +1,59 @@
+{
+  "video_id": "IND-DEMO-001",
+  "pipeline": "INDIA",
+  "look_code": "#LOOK01",
+  "video_title": "Under \u20b92,499 Smart Casual Men's Outfit Try-On",
+  "model_id": "M_18_25_01",
+  "model_display_name": "Aarav (Young Men 18-25)",
+  "model_reference_images": [
+    "/home/antigravity/my_glam_hub/character_sheets/refs/M_18_25_01_front.jpg",
+    "/home/antigravity/my_glam_hub/character_sheets/refs/M_18_25_01_three_quarter.jpg",
+    "/home/antigravity/my_glam_hub/character_sheets/refs/M_18_25_01_side.jpg"
+  ],
+  "product_images_dir": "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001",
+  "expected_product_images": [
+    "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001/01_front.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001/02_back.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001/03_side.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001/04_texture.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001/05_detail.jpg",
+    "/home/antigravity/my_glam_hub/data/product_images/IND-DEMO-001/06_styled.jpg"
+  ],
+  "tryon_frames_dir": "/home/antigravity/my_glam_hub/data/tryon_frames/IND-DEMO-001",
+  "output_video_path": "/home/antigravity/my_glam_hub/data/videos/IND-DEMO-001.mp4",
+  "overlay": {
+    "top_badge": "#LOOK01  |  MYNTRA & FLIPKART",
+    "price_drop_badge": "DROP -26.68%",
+    "product_line": "2-Piece Outfit: Shirt + Pant",
+    "price_line": "Rs.2298  (was Rs.3098)",
+    "cta_line": "Comment \"LINK\" or tap bio",
+    "disclosure_line": "#affiliate #ad  |  My.Glam.Hub"
+  },
+  "prompts": {
+    "tryon_image_prompt": "Photorealistic South Asian young man aged 22, 6'1 tall, slightly fair warm skin tone, lean athletic masculine build, sharp jawline, light neat stubble, dark textured wavy hair, confident posture, natural studio fashion lighting, accurate garment drape and fabric texture, wearing exact Olive Slim-Fit Linen Blend Shirt (Shirt), Sand Beige Tapered Chino Pant (Pant), Indian fashion editorial, soft diffused daylight key light, subtle rim light to highlight fabric texture and true color, clean minimalist neutral beige/light-grey studio backdrop, preserve exact garment color, print, stitching, embroidery, and fabric texture from reference product photos, 9:16 vertical full-body framing",
+    "video_360_prompt": "Smooth 9:16 vertical fashion try-on reel video. Photorealistic South Asian young man aged 22, 6'1 tall, slightly fair warm skin tone, lean athletic masculine build, sharp jawline, light neat stubble, dark textured wavy hair, confident posture, natural studio fashion lighting, accurate garment drape and fabric texture wearing exact Olive Slim-Fit Linen Blend Shirt (Shirt), Sand Beige Tapered Chino Pant (Pant). Model starts facing forward, walks slightly forward with natural confidence, executes a slow smooth 360-degree turn showing front drape, side silhouette, and back fit, then camera gently pushes in to reveal accurate fabric weave, texture, stitching, and true color under soft diffused daylight key light, subtle rim light to highlight fabric texture and true color. clean minimalist neutral beige/light-grey studio backdrop. Ultra-realistic motion, steady camera, no flickering, no garment morphing.",
+    "negative_prompt": "distorted hands, extra fingers, warped logo, altered garment color, blurry texture, plastic skin, inconsistent face, flickering, morphing clothes, text overlay, watermark"
+  },
+  "products": [
+    {
+      "product_name": "Olive Slim-Fit Linen Blend Shirt",
+      "category": "Shirt",
+      "platform_store": "Myntra",
+      "price_original": 1499.0,
+      "price_current": 1099.0,
+      "price_drop_alert": "DROP -26.68%",
+      "affiliate_link": "https://example.com/aff/myntra-olive-shirt?subid=IND-DEMO-001_india_look01&utm_source=india&utm_medium=short_video&utm_campaign=ind-demo-001",
+      "product_url": "https://www.myntra.com/shirts/demo/olive-linen-shirt"
+    },
+    {
+      "product_name": "Sand Beige Tapered Chino Pant",
+      "category": "Pant",
+      "platform_store": "Flipkart",
+      "price_original": 1599.0,
+      "price_current": 1199.0,
+      "price_drop_alert": "DROP -25.02%",
+      "affiliate_link": "https://example.com/aff/flipkart-beige-chino?subid=IND-DEMO-001_india_look01&utm_source=india&utm_medium=short_video&utm_campaign=ind-demo-001",
+      "product_url": "https://www.flipkart.com/trousers/demo/sand-chino-pant"
+    }
+  ]
+}

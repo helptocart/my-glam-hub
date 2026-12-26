@@ -1,0 +1,20 @@
+{
+  "model_id": "M_26_45_01",
+  "display_name": "Rohan (Men 26-45)",
+  "gender": "male",
+  "age_bracket": "26-45",
+  "height": "6 ft 2 in (188 cm)",
+  "skin_tone": "slightly fair warm tone, healthy natural complexion",
+  "build": "fit masculine aesthetic physique, structured shoulders, tailored posture",
+  "face_and_hair": "strong refined features, neatly trimmed short beard, classic styled thick dark hair",
+  "posture_and_vibe": "composed charismatic presence, polished smart-casual and festive lookbook appeal",
+  "wardrobe_fit": ["Formal Shirt", "Linen Shirt", "Blazer", "Chinos", "Kurta", "Ethnic Jacket"],
+  "camera_and_lighting": {
+    "aspect_ratio": "9:16",
+    "framing": "full-body runway walk, side profile, back view, and fabric close-up",
+    "lighting": "balanced natural studio lighting preserving true fabric weave and tone",
+    "background": "soft warm architectural interior or minimalist off-white studio"
+  },
+  "consistency_prompt": "Photorealistic South Asian man aged 32, 6'2 tall, slightly fair warm skin tone, fit masculine aesthetic physique, neatly trimmed beard, classic thick dark hair, poised upright posture, editorial fashion lighting, crisp garment details and color accuracy",
+  "negative_prompt": "distorted hands, extra fingers, warped buttons, altered garment color, waxy skin, inconsistent face"
+}

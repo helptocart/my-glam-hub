@@ -1,0 +1,68 @@
+{
+  "events": [
+    {
+      "name": "Republic Day & Winter Ethnic Sale",
+      "pipeline": "INDIA",
+      "month": 1,
+      "day": 26,
+      "lead_days": 14,
+      "categories": ["Kurti", "Ethnic Jacket", "Sweatshirt", "Saree"]
+    },
+    {
+      "name": "Valentine's Day Date Looks",
+      "pipeline": "BOTH",
+      "month": 2,
+      "day": 14,
+      "lead_days": 18,
+      "categories": ["Shirt", "Dress", "Blazer", "Co-ord Set"]
+    },
+    {
+      "name": "Holi Festive Wear",
+      "pipeline": "INDIA",
+      "month": 3,
+      "day": 14,
+      "lead_days": 18,
+      "categories": ["White Kurti", "Kurta Set", "Casual Shirt"]
+    },
+    {
+      "name": "Summer & College Fest",
+      "pipeline": "BOTH",
+      "month": 4,
+      "day": 15,
+      "lead_days": 21,
+      "categories": ["T-Shirt", "Linen Shirt", "Cotton Kurti", "Oversized Tee"]
+    },
+    {
+      "name": "Monsoon Smart Casuals",
+      "pipeline": "INDIA",
+      "month": 7,
+      "day": 1,
+      "lead_days": 14,
+      "categories": ["Quick-Dry Shirt", "Printed Kurti", "Cropped Pant"]
+    },
+    {
+      "name": "Diwali & Wedding Season",
+      "pipeline": "INDIA",
+      "month": 10,
+      "day": 25,
+      "lead_days": 25,
+      "categories": ["Saree", "Anarkali Kurti", "Sherwani Kurta", "Festive Shirt"]
+    },
+    {
+      "name": "Black Friday & Holiday Deals",
+      "pipeline": "INTL",
+      "month": 11,
+      "day": 27,
+      "lead_days": 21,
+      "categories": ["Sweatshirt", "Hoodie", "Winter Coat", "Party Dress"]
+    },
+    {
+      "name": "New Year Party Collection",
+      "pipeline": "BOTH",
+      "month": 12,
+      "day": 31,
+      "lead_days": 21,
+      "categories": ["Party Shirt", "Blazer", "Bodycon Dress", "Sequin Top"]
+    }
+  ]
+}
