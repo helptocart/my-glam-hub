@@ -6,21 +6,21 @@
   "model_id": "F_18_25_01",
   "model_display_name": "Ananya (Young Women 18-25)",
   "model_reference_images": [
-    "/home/antigravity/my_glam_hub/character_sheets/refs/F_18_25_01_front.jpg",
-    "/home/antigravity/my_glam_hub/character_sheets/refs/F_18_25_01_three_quarter.jpg",
-    "/home/antigravity/my_glam_hub/character_sheets/refs/F_18_25_01_side.jpg"
+    "/home/runner/work/my-glam-hub/my-glam-hub/character_sheets/refs/F_18_25_01_front.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/character_sheets/refs/F_18_25_01_three_quarter.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/character_sheets/refs/F_18_25_01_side.jpg"
   ],
-  "product_images_dir": "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001",
+  "product_images_dir": "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001",
   "expected_product_images": [
-    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/01_front.jpg",
-    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/02_back.jpg",
-    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/03_side.jpg",
-    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/04_texture.jpg",
-    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/05_detail.jpg",
-    "/home/antigravity/my_glam_hub/data/product_images/INTL-DEMO-001/06_styled.jpg"
+    "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001/01_front.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001/02_back.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001/03_side.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001/04_texture.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001/05_detail.jpg",
+    "/home/runner/work/my-glam-hub/my-glam-hub/data/product_images/INTL-DEMO-001/06_styled.jpg"
   ],
-  "tryon_frames_dir": "/home/antigravity/my_glam_hub/data/tryon_frames/INTL-DEMO-001",
-  "output_video_path": "/home/antigravity/my_glam_hub/data/videos/INTL-DEMO-001.mp4",
+  "tryon_frames_dir": "/home/runner/work/my-glam-hub/my-glam-hub/data/tryon_frames/INTL-DEMO-001",
+  "output_video_path": "/home/runner/work/my-glam-hub/my-glam-hub/data/videos/INTL-DEMO-001.mp4",
   "overlay": {
     "top_badge": "#LOOK02  |  TEMU",
     "price_drop_badge": "DROP -24.14%",
