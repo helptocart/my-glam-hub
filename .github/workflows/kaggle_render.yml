@@ -8,6 +8,15 @@ on:
         required: true
         default: "IND-TEST-WALK01"
         type: string
+      mode:
+        description: "Action: render (push GPU job), status (check only), or download (fetch MP4)"
+        required: false
+        default: "render"
+        type: choice
+        options:
+          - render
+          - status
+          - download
       dry_run:
         description: "Dry run only (validate & stage bundle without pushing to Kaggle)"
         required: false
@@ -24,6 +33,7 @@ jobs:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       TARGET_VIDEO_ID: ${{ inputs.video_id }}
+      RUN_MODE: ${{ inputs.mode }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - uses: actions/checkout@v4
@@ -51,27 +61,78 @@ jobs:
           elif [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then
             echo "mode=missing" >> "$GITHUB_OUTPUT"
             echo "KAGGLE_USERNAME / KAGGLE_KEY not set in GitHub Secrets yet — running dry-run check only."
+          elif [ "$RUN_MODE" = "status" ]; then
+            echo "mode=status" >> "$GITHUB_OUTPUT"
+          elif [ "$RUN_MODE" = "download" ]; then
+            echo "mode=download" >> "$GITHUB_OUTPUT"
           else
             echo "mode=live" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install Kaggle CLI (live mode only)
-        if: steps.check.outputs.mode == 'live'
+      - name: Install Kaggle CLI (live/status/download mode)
+        if: steps.check.outputs.mode == 'live' || steps.check.outputs.mode == 'status' || steps.check.outputs.mode == 'download'
         run: pip install -q kaggle
 
       - name: Check Kaggle bridge status
         run: python -m src.kaggle_renderer --check
 
       - name: Stage / Dry-Run Render
-        if: steps.check.outputs.mode != 'live'
+        if: steps.check.outputs.mode == 'dry' || steps.check.outputs.mode == 'missing'
         run: python -m src.kaggle_renderer --render "$TARGET_VIDEO_ID" --dry-run
+
+      - name: Check Existing Kaggle Kernel Status
+        if: steps.check.outputs.mode == 'status'
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          from src.kaggle_renderer import KaggleRenderBridge
+          from src.security import redact_secrets_in_text
+          vid = os.environ["TARGET_VIDEO_ID"]
+          res = KaggleRenderBridge().check_kernel_status(vid)
+          print(json.dumps(res, indent=2))
+          msg = redact_secrets_in_text(f"{res['kernel_id']}: {res['status_output']}").replace("\n", " ")[:400]
+          print(f"::notice title=Kaggle Status::{msg}")
+          sys.exit(0 if res["ok"] else 1)
+          EOF
+
+      - name: Download Finished Kaggle MP4 Output
+        if: steps.check.outputs.mode == 'download'
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          from src.kaggle_renderer import KaggleRenderBridge
+          from src.security import redact_secrets_in_text
+          vid = os.environ["TARGET_VIDEO_ID"]
+          try:
+              res = KaggleRenderBridge().download_output(vid)
+              print(json.dumps(res, indent=2))
+              print(f"::notice title=Kaggle Download::Saved {res['output_video_path']} ({res['size_bytes']} bytes)")
+          except Exception as exc:
+              msg = redact_secrets_in_text(str(exc)).replace("\n", " ")[:400]
+              print(f"::error title=Kaggle Download Error::{msg}")
+              sys.exit(1)
+          EOF
 
       - name: Render on Free Kaggle GPU (headless Wan 2.2 5B + FFmpeg overlay)
         if: steps.check.outputs.mode == 'live'
-        run: python -m src.kaggle_renderer --render "$TARGET_VIDEO_ID"
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          from src.kaggle_renderer import KaggleRenderBridge
+          from src.security import redact_secrets_in_text
+          vid = os.environ["TARGET_VIDEO_ID"]
+          try:
+              res = KaggleRenderBridge().push_and_wait(vid, max_polls=90)
+              print(json.dumps(res, indent=2))
+              print(f"::notice title=Kaggle Render Complete::Saved {res['output_video_path']} ({res['size_bytes']} bytes)")
+          except Exception as exc:
+              msg = redact_secrets_in_text(str(exc)).replace("\n", " ")[:400]
+              print(f"::error title=Kaggle Render Error::{msg}")
+              sys.exit(1)
+          EOF
 
       - name: Upload rendered MP4 artifact for phone download
-        if: steps.check.outputs.mode == 'live' && success()
+        if: (steps.check.outputs.mode == 'live' || steps.check.outputs.mode == 'download') && success()
         uses: actions/upload-artifact@v4
         with:
           name: rendered-${{ inputs.video_id }}

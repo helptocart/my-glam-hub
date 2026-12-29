@@ -180,6 +180,38 @@ class TestKaggleRenderer(unittest.TestCase):
                 bridge.push_and_wait("IND-KAG-01", excel_path=excel, jobs_dir=jobs, refs_dir=refs, product_images_dir=prod_root, staging_root=stage, poll_interval=0)
             self.assertFalse((videos / "IND-KAG-01.mp4").exists())
 
+    def test_status_and_download_without_rerun(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            stage = tmp_path / "staging"
+            videos = tmp_path / "videos"
+            seen = []
+
+            def fake_cli(args, env):
+                seen.append(args[:3])
+                if args[:3] == ["kaggle", "kernels", "status"]:
+                    return 0, 'helptocart/myglamhub-render-ind-kag-01 has status "complete"'
+                if args[:3] == ["kaggle", "kernels", "output"]:
+                    out_dir = Path(args[args.index("-p") + 1])
+                    out_dir.mkdir(parents=True, exist_ok=True)
+                    (out_dir / "IND-KAG-01.mp4").write_bytes(VALID_MP4)
+                    return 0, "Output downloaded"
+                raise AssertionError(f"Unexpected call: {args}")
+
+            bridge = KaggleRenderBridge(
+                username="helptocart",
+                api_key="k_secret_987654321",
+                cli_runner=fake_cli,
+                videos_dir=videos,
+            )
+            st = bridge.check_kernel_status("IND-KAG-01")
+            self.assertTrue(st["ok"])
+            self.assertIn("complete", st["status_output"])
+            dl = bridge.download_output("IND-KAG-01", staging_root=stage)
+            self.assertTrue(dl["ok"])
+            self.assertTrue((videos / "IND-KAG-01.mp4").is_file())
+            self.assertEqual(seen, [["kaggle", "kernels", "status"], ["kaggle", "kernels", "output"]])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -307,6 +307,64 @@ class KaggleRenderBridge:
             "daily_quota": quota,
         }
 
+    def kernel_id_for_video(self, video_id: str, kernel_prefix: str = DEFAULT_KERNEL_PREFIX) -> str:
+        safe_vid = validate_identifier(video_id, "Video_ID")
+        owner = self.username or "YOUR_KAGGLE_USERNAME"
+        return f"{owner}/{_slugify(kernel_prefix)}-{_slugify(safe_vid)}"
+
+    def check_kernel_status(self, video_id: str, kernel_prefix: str = DEFAULT_KERNEL_PREFIX) -> dict:
+        self._require_ready()
+        safe_vid = validate_identifier(video_id, "Video_ID")
+        kernel_id = self.kernel_id_for_video(safe_vid, kernel_prefix=kernel_prefix)
+        code, out = self._run(["kaggle", "kernels", "status", kernel_id], self._kaggle_env())
+        return {
+            "ok": code == 0,
+            "video_id": safe_vid,
+            "kernel_id": kernel_id,
+            "status_output": redact_secrets_in_text(out),
+        }
+
+    def download_output(
+        self,
+        video_id: str,
+        *,
+        staging_root: Path = DEFAULT_STAGING_DIR,
+        kernel_prefix: str = DEFAULT_KERNEL_PREFIX,
+    ) -> dict:
+        self._require_ready()
+        safe_vid = validate_identifier(video_id, "Video_ID")
+        kernel_id = self.kernel_id_for_video(safe_vid, kernel_prefix=kernel_prefix)
+        out_dir = Path(staging_root) / safe_vid / "output"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        code, out = self._run(["kaggle", "kernels", "output", kernel_id, "-p", str(out_dir)], self._kaggle_env())
+        if code != 0:
+            raise RuntimeError(f"Kaggle output download failed: {redact_secrets_in_text(out)}")
+
+        mp4_candidates = sorted(out_dir.rglob("*.mp4"))
+        if not mp4_candidates:
+            raise FileNotFoundError(
+                f"No .mp4 video found in Kaggle output directory: {out_dir} (output: {redact_secrets_in_text(out)})"
+            )
+
+        src_mp4 = mp4_candidates[0]
+        raw_bytes = src_mp4.read_bytes()
+        validate_file_upload(f"{safe_vid}.mp4", raw_bytes, kind="video")
+
+        self.videos_dir.mkdir(parents=True, exist_ok=True)
+        final_mp4 = self.videos_dir / f"{safe_vid}.mp4"
+        tmp_mp4 = final_mp4.with_suffix(".mp4.tmp")
+        tmp_mp4.write_bytes(raw_bytes)
+        tmp_mp4.replace(final_mp4)
+
+        return {
+            "ok": True,
+            "dry_run": False,
+            "video_id": safe_vid,
+            "kernel_id": kernel_id,
+            "output_video_path": str(final_mp4),
+            "size_bytes": len(raw_bytes),
+        }
+
     def push_and_wait(
         self,
         video_id: str,
@@ -319,7 +377,7 @@ class KaggleRenderBridge:
         staging_root: Path = DEFAULT_STAGING_DIR,
         dry_run: bool = False,
         poll_interval: int = 20,
-        max_polls: int = 30,
+        max_polls: int = 90,
     ) -> dict:
         bundle = prepare_kaggle_bundle(
             video_id,
@@ -372,47 +430,25 @@ class KaggleRenderBridge:
 
         # 3) Poll until complete
         final_status = "unknown"
+        last_out = ""
         for _ in range(max_polls):
             code, out = self._run(commands[2], env)
-            lower = out.lower()
+            last_out = redact_secrets_in_text(out)
+            lower = last_out.lower()
             if "complete" in lower:
                 final_status = "complete"
                 break
             if "error" in lower or "cancel" in lower:
-                raise RuntimeError(f"Kaggle render failed ({out})")
+                raise RuntimeError(f"Kaggle render failed ({last_out})")
             if poll_interval > 0:
                 time.sleep(poll_interval)
         if final_status != "complete":
-            raise TimeoutError(f"Kaggle render timed out for {bundle['video_id']} (last output: {final_status})")
+            raise TimeoutError(
+                f"Kaggle render timed out for {bundle['video_id']} (last output: {last_out or final_status})"
+            )
 
         # 4) Download rendered output & validate MP4 integrity before promoting
-        code, out = self._run(commands[3], env)
-        if code != 0:
-            raise RuntimeError(f"Kaggle output download failed: {redact_secrets_in_text(out)}")
-
-        out_dir = Path(bundle["output_dir"])
-        mp4_candidates = sorted(out_dir.rglob("*.mp4"))
-        if not mp4_candidates:
-            raise FileNotFoundError(f"No .mp4 video found in Kaggle output directory: {out_dir}")
-
-        src_mp4 = mp4_candidates[0]
-        raw_bytes = src_mp4.read_bytes()
-        validate_file_upload(f"{bundle['video_id']}.mp4", raw_bytes, kind="video")
-
-        self.videos_dir.mkdir(parents=True, exist_ok=True)
-        final_mp4 = self.videos_dir / f"{bundle['video_id']}.mp4"
-        tmp_mp4 = final_mp4.with_suffix(".mp4.tmp")
-        tmp_mp4.write_bytes(raw_bytes)
-        tmp_mp4.replace(final_mp4)
-
-        return {
-            "ok": True,
-            "dry_run": False,
-            "video_id": bundle["video_id"],
-            "kernel_id": bundle["kernel_id"],
-            "output_video_path": str(final_mp4),
-            "size_bytes": len(raw_bytes),
-        }
+        return self.download_output(bundle["video_id"], staging_root=staging_root)
 
     def render_pending(self, *, excel_path: Path = DEFAULT_EXCEL_PATH, dry_run: bool = False) -> list[dict]:
         tracker = ExcelTracker(excel_path)
@@ -433,8 +469,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="My.Glam.Hub Kaggle Free GPU Render Bridge")
     parser.add_argument("--check", action="store_true", help="Check Kaggle credentials & daily quota")
     parser.add_argument("--stage", metavar="VIDEO_ID", help="Validate & stage a Kaggle bundle locally")
+    parser.add_argument("--status", metavar="VIDEO_ID", help="Check existing Kaggle kernel status without re-running")
+    parser.add_argument("--download", metavar="VIDEO_ID", help="Download finished MP4 output without re-running")
     parser.add_argument("--render", metavar="VIDEO_ID", help="Render VIDEO_ID on Kaggle free GPU")
     parser.add_argument("--render-pending", action="store_true", help="Render all PENDING videos")
+    parser.add_argument("--max-polls", type=int, default=90, help="Max 20s poll checks (default 90 = 30 min)")
     parser.add_argument("--dry-run", action="store_true", help="Stage bundle & preview commands without pushing")
     args = parser.parse_args()
 
@@ -449,8 +488,16 @@ def main() -> None:
         print(json.dumps(bundle, indent=2))
         return
 
+    if args.status:
+        print(json.dumps(bridge.check_kernel_status(args.status), indent=2))
+        return
+
+    if args.download:
+        print(json.dumps(bridge.download_output(args.download), indent=2))
+        return
+
     if args.render:
-        res = bridge.push_and_wait(args.render, dry_run=args.dry_run)
+        res = bridge.push_and_wait(args.render, dry_run=args.dry_run, max_polls=args.max_polls)
         print(json.dumps(res, indent=2))
         return
 
