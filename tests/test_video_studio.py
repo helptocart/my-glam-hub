@@ -117,12 +117,20 @@ class TestVideoStudio(unittest.TestCase):
         self.assertEqual(nb.get("nbformat"), 4)
         self.assertGreaterEqual(len(nb.get("cells", [])), 6)
         # Ensure all code cells compile cleanly as Python (excluding IPython ! magic lines)
+        all_code = []
         for idx, cell in enumerate(nb["cells"]):
             if cell["cell_type"] == "code":
                 cleaned = "\n".join(
                     line for line in cell["source"] if not line.lstrip().startswith("!")
                 )
                 compile(cleaned, f"notebook_cell_{idx}", "exec")
+                all_code.append(cleaned)
+        joined = "\n".join(all_code)
+        self.assertIn("Wan-AI/Wan2.2-TI2V-5B-Diffusers", joined)
+        self.assertIn("WanImageToVideoPipeline", joined)
+        self.assertIn("enable_sequential_cpu_offload", joined)
+        self.assertNotIn("ngrok", joined.lower())
+        self.assertNotIn("cloudflared", joined.lower())
 
 
 if __name__ == "__main__":

@@ -47,7 +47,17 @@ You should see `"credentials_ready": true` and `"daily_quota": { "limit": 10 }`.
 
 ---
 
+## Headless Wan 2.2 5B Video Generation (Built In!)
+Step 5 of [MyGlamHub_Free_TryOn_Studio.ipynb](notebooks/MyGlamHub_Free_TryOn_Studio.ipynb) runs **`Wan-AI/Wan2.2-TI2V-5B-Diffusers`** (Apache 2.0) **directly inside the notebook cells — zero public tunnels, zero ngrok/cloudflared** (safe with Kaggle's Dec 2026 rules):
+- **T4-safe defaults:** `FP16`, `enable_sequential_cpu_offload()`, `vae.enable_tiling()`, `480×832` vertical 9:16, `49 frames @ 16 fps` (~3s AI clip, ~6–10 min including model download).
+- **Faster 3-step option:** Set `WAN2_MODEL_ID = 'FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers'` inside Step 5.
+- **Instant non-AI mode:** Set `ENABLE_WAN2 = False` to skip Wan 2.2 and render the smooth FFmpeg Ken Burns reel immediately.
+- **Phone-only run:** Import `notebooks/MyGlamHub_Free_TryOn_Studio.ipynb` from `helptocart/my-glam-hub` in Kaggle, pick **Accelerator → GPU T4 x2** + **Internet → On**, and tap **Run All**.
+
+---
+
 ## Built-In Safety Limits
 - **Private by default:** Datasets and render notebooks on Kaggle are created with `is_private: true`.
+- **Policy-safe:** Runs 100% headless inside Kaggle cells (no public tunnels/proxies/web UIs) and keeps volume low (2–3 videos/day).
 - **Daily Quota Guard:** Tracked live in your Dashboard's **Dependency Usage Meter** (`Kaggle Free GPU Renders`: 10/day max, amber flag at 80%, automatic stop at 100%).
 - **Manual Kill-Switch:** Click **Stop** on `Kaggle Free GPU Renders` inside your Dashboard anytime.
