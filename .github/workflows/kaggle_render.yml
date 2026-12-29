@@ -1,0 +1,79 @@
+name: Render Video on Free Kaggle GPU
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "Video ID to render (e.g. IND-TEST-WALK01)"
+        required: true
+        default: "IND-TEST-WALK01"
+        type: string
+      dry_run:
+        description: "Dry run only (validate & stage bundle without pushing to Kaggle)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  kaggle-render:
+    runs-on: ubuntu-latest
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      TARGET_VIDEO_ID: ${{ inputs.video_id }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Video ID (security check)
+        run: |
+          python3 - <<'EOF'
+          import os, re, sys
+          vid = os.environ.get("TARGET_VIDEO_ID", "").strip()
+          if not re.match(r"^[A-Za-z0-9_-]{1,64}$", vid):
+              print(f"Blocked invalid Video_ID: {vid}", file=sys.stderr)
+              sys.exit(1)
+          print(f"Validated Video_ID: {vid}")
+          EOF
+
+      - name: Check Kaggle secrets
+        id: check
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "mode=dry" >> "$GITHUB_OUTPUT"
+          elif [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then
+            echo "mode=missing" >> "$GITHUB_OUTPUT"
+            echo "KAGGLE_USERNAME / KAGGLE_KEY not set in GitHub Secrets yet — running dry-run check only."
+          else
+            echo "mode=live" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Kaggle CLI (live mode only)
+        if: steps.check.outputs.mode == 'live'
+        run: pip install -q kaggle
+
+      - name: Check Kaggle bridge status
+        run: python -m src.kaggle_renderer --check
+
+      - name: Stage / Dry-Run Render
+        if: steps.check.outputs.mode != 'live'
+        run: python -m src.kaggle_renderer --render "$TARGET_VIDEO_ID" --dry-run
+
+      - name: Render on Free Kaggle GPU (headless Wan 2.2 5B + FFmpeg overlay)
+        if: steps.check.outputs.mode == 'live'
+        run: python -m src.kaggle_renderer --render "$TARGET_VIDEO_ID"
+
+      - name: Upload rendered MP4 artifact for phone download
+        if: steps.check.outputs.mode == 'live' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-${{ inputs.video_id }}
+          path: data/videos/${{ inputs.video_id }}.mp4
+          retention-days: 14
