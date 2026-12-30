@@ -92,6 +92,18 @@ jobs:
           print(json.dumps(res, indent=2))
           msg = redact_secrets_in_text(f"{res['kernel_id']}: {res['status_output']}").replace("\n", " ")[:400]
           print(f"::notice title=Kaggle Status::{msg}")
+          import subprocess, tempfile
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as td:
+              subprocess.run(["kaggle", "kernels", "output", res["kernel_id"], "-p", td], check=False)
+              logs = sorted(Path(td).rglob("*.log"))
+              if logs:
+                  txt = logs[0].read_text(encoding="utf-8", errors="ignore")
+                  tail = redact_secrets_in_text(txt).replace("\r", " ").replace("\n", " | ")[-450:]
+                  print(f"::notice title=Kaggle Log Tail::{tail}")
+              else:
+                  files = ", ".join(p.name for p in Path(td).iterdir())
+                  print(f"::notice title=Kaggle Log Tail::No .log file (files: {files[:200]})")
           sys.exit(0 if res["ok"] else 1)
           EOF
 
