@@ -120,7 +120,7 @@ jobs:
               sys.exit(1)
           EOF
 
-      - name: Render on Free Kaggle GPU (headless Wan 2.2 5B + FFmpeg overlay)
+      - name: Render on Free Kaggle GPU (headless HunyuanVideo 1.5 step-distilled)
         if: steps.check.outputs.mode == 'live'
         run: |
           python3 - <<'EOF'

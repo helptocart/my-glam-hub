@@ -25,34 +25,32 @@
     "video_360_prompt": "Premium photorealistic 9:16 e-commerce fashion studio showcase featuring Aarav wearing the exact off-white fleece crewneck sweatshirt with dark-green circular Hulk fist chest logo and exact 'INCREDIBLE HULK' back print. Shot 1 front reveal, Shot 2 exactly two controlled natural steps forward, Shot 3 smooth 180-degree turn showing side profile and sleeve drape, Shot 4 clean rear display of the back print. Neutral light-grey seamless studio backdrop, soft even lighting, stabilized chest-height camera.",
     "negative_prompt": "different face, identity changes, face morphing, incorrect sweatshirt color, altered graphics, misspelled text, mirrored artwork, invented logos, distorted print, disappearing graphics, changing sleeve length, changing neckline, oversized or undersized clothing, floating fabric, plastic-looking fabric, unnatural wrinkles, extra fingers, deformed hands, unnatural walking, more than two steps, incomplete rotation, sudden teleportation, body distortion, flickering, frame inconsistency, camera shake, motion glitches, excessive posing, dancing, subtitles, captions, watermarks, unnecessary accessories"
   },
-  "wan2_shots": [
+  "engine": "hunyuanvideo-1.5-480p-i2v-step-distilled",
+  "video_shots": [
     {
       "name": "01_front_and_walk",
       "frame": "01_front_reveal.jpg",
-      "num_frames": 49,
-      "fps": 16,
-      "steps": 20,
-      "guidance": 4.0,
+      "num_frames": 73,
+      "fps": 24,
+      "steps": 12,
       "seed": 42,
       "prompt": "Premium e-commerce fashion studio video, vertical 9:16. The exact South Asian male model Aarav stands facing the camera wearing the exact off-white cream fleece crewneck long-sleeve sweatshirt with the small circular dark-green Hulk fist emblem on the left chest and baggy blue jeans. First he holds a relaxed confident front pose with subtle eye contact, then takes exactly two slow natural controlled steps forward toward the camera. Realistic soft fleece folds, arms stay slightly away from torso so the chest logo stays completely unobstructed and crisp. Minimalist neutral light-grey seamless studio backdrop, soft even lighting, stabilized chest-height camera, sharp focus, no shaking, no dancing, no gestures."
     },
     {
       "name": "02_turn_side_profile",
       "frame": "03_side_profile.jpg",
-      "num_frames": 49,
-      "fps": 16,
-      "steps": 20,
-      "guidance": 4.0,
+      "num_frames": 73,
+      "fps": 24,
+      "steps": 12,
       "seed": 43,
       "prompt": "Premium e-commerce fashion studio video, vertical 9:16. The exact South Asian male model Aarav starts in a clean three-quarter side profile wearing the exact off-white cream fleece crewneck long-sleeve sweatshirt and baggy blue jeans. He performs a smooth, natural, unhurried rotation turning away from the camera to show the side profile, dropped shoulder seam, ribbed cuff, sleeve fit, and relaxed torso drape of the sweatshirt. Realistic fleece cloth physics, minimalist neutral light-grey seamless studio backdrop, soft even studio lighting, stabilized chest-height camera, sharp focus, no camera shake, no abrupt spinning."
     },
     {
       "name": "03_back_display",
       "frame": "04_back_display.jpg",
-      "num_frames": 49,
-      "fps": 16,
-      "steps": 20,
-      "guidance": 4.0,
+      "num_frames": 73,
+      "fps": 24,
+      "steps": 12,
       "seed": 44,
       "prompt": "Premium e-commerce fashion studio video, vertical 9:16. Rear view of the exact South Asian male model Aarav standing calmly facing straight away from the camera wearing the exact off-white cream fleece crewneck long-sleeve sweatshirt and baggy blue jeans. He holds a steady, clean fashion-catalogue pose showcasing the full back of the sweatshirt. The bold dark-green 'INCREDIBLE' and outlined 'HULK' back print remains completely crisp, stable, undistorted, and unmirrored with subtle natural breathing and gentle fabric settle. Arms relaxed at sides, minimalist neutral light-grey seamless studio backdrop, soft even studio lighting, stabilized camera."
     }
