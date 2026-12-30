@@ -364,7 +364,9 @@ def build_ffmpeg_stitch_command(
     frames_count = max(1, int(round(seconds_per_frame * fps)))
     cmd = ["ffmpeg", "-y"]
     for frame in frames:
-        cmd.extend(["-loop", "1", "-t", f"{seconds_per_frame:.2f}", "-i", str(frame)])
+        # Pass a single input frame (NOT -loop 1) so zoompan's d=frames_count yields
+        # exact duration (seconds_per_frame), avoiding ~62x duration multiplication.
+        cmd.extend(["-i", str(frame)])
 
     music_idx: Optional[int] = None
     if music_path:
@@ -378,7 +380,7 @@ def build_ffmpeg_stitch_command(
         if idx % 2 == 0:
             z_expr = "min(zoom+0.0012,1.10)"
         else:
-            z_expr = "if(lte(zoom,1.0),1.10,max(1.0,zoom-0.0012))"
+            z_expr = "if(lte(on,1),1.10,max(1.0,zoom-0.0012))"
         filter_parts.append(
             f"[{idx}:v]scale=1200:2134:force_original_aspect_ratio=increase,"
             f"crop=1200:2134,"

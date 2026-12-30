@@ -103,6 +103,7 @@ class TestVideoStudio(unittest.TestCase):
             )
             self.assertIn("concat=n=5:v=1:a=0", " ".join(st_cmd))
             self.assertIn("zoompan", " ".join(st_cmd))
+            self.assertNotIn("-loop", st_cmd)
             self.assertTrue(run_ffmpeg_command(st_cmd, dry_run=True))
 
             # Clear error if ffmpeg missing
@@ -131,6 +132,7 @@ class TestVideoStudio(unittest.TestCase):
         self.assertNotIn("Wan-AI", joined)
         self.assertIn("apply_group_offloading", joined)
         self.assertNotIn("enable_sequential_cpu_offload()", joined)
+        self.assertNotIn("'-loop'", joined)
         self.assertNotIn("ngrok", joined.lower())
         self.assertNotIn("cloudflared", joined.lower())
 
