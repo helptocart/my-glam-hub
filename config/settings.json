@@ -2,6 +2,7 @@
   "brand_name": "My.Glam.Hub",
   "github_username": "helptocart",
   "auto_post": false,
+  "clean_catalogue_only": true,
   "schedule_ist": ["12:00", "18:00", "21:00"],
   "schedule_tiktok": [],
   "daily_video_target": 3,

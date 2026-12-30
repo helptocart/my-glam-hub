@@ -10,7 +10,8 @@
   "price_original": 1799.0,
   "price_current": 755.0,
   "discount_text": "58% OFF",
-  "export_clean_and_reel": true,
+  "clean_only": true,
+  "export_clean_and_reel": false,
   "overlay": {
     "top_badge": "#LOOK03  |  MYNTRA",
     "price_drop_badge": "58% OFF  |  DEAL \u20b9699*",

@@ -207,6 +207,8 @@ def build_job_manifest(
         "expected_product_images": [str(img_dir / slot) for slot in DEFAULT_PRODUCT_SLOTS],
         "tryon_frames_dir": str(frame_dir),
         "output_video_path": str(output_mp4),
+        "clean_only": True,
+        "export_clean_and_reel": False,
         "overlay": {
             "top_badge": f"{first.get('Look_Code', '#LOOK')}  |  {store_label.upper()}",
             "price_drop_badge": best_drop,
