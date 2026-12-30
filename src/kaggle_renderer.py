@@ -133,6 +133,7 @@ def prepare_kaggle_bundle(
     dataset_prefix: str = DEFAULT_DATASET_PREFIX,
     kernel_prefix: str = DEFAULT_KERNEL_PREFIX,
     character_dir: Path = CHARACTER_DIR,
+    tryon_frames_dir: Optional[Path] = None,
     private: bool = True,
 ) -> dict:
     """Validate assets and assemble a ready-to-push Kaggle dataset + GPU kernel bundle."""
@@ -159,11 +160,12 @@ def prepare_kaggle_bundle(
     kernel_dir = job_stage / "kernel"
     prod_stage = dataset_dir / "product_images"
     refs_stage = dataset_dir / "refs"
+    frames_stage = dataset_dir / "tryon_frames"
     output_dir = job_stage / "output"
 
     if job_stage.exists():
         shutil.rmtree(job_stage)
-    for d in (prod_stage, refs_stage, kernel_dir, output_dir):
+    for d in (prod_stage, refs_stage, frames_stage, kernel_dir, output_dir):
         d.mkdir(parents=True, exist_ok=True)
 
     # Save manifest inside dataset root
@@ -192,6 +194,21 @@ def prepare_kaggle_bundle(
             dest = prod_stage / safe_name
             dest.write_bytes(data)
             staged_products.append(str(dest))
+
+    # Validate & stage up to 6 pre-generated try-on keyframes
+    staged_frames: list[str] = []
+    frames_root = Path(tryon_frames_dir) if tryon_frames_dir else (BASE_DIR / "data" / "tryon_frames")
+    frames_dir = frames_root / safe_vid
+    if frames_dir.is_dir():
+        f_candidates = sorted(
+            p for p in frames_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTS
+        )
+        for img in f_candidates[:6]:
+            data = img.read_bytes()
+            safe_name = validate_file_upload(img.name, data, kind="image")
+            dest = frames_stage / safe_name
+            dest.write_bytes(data)
+            staged_frames.append(str(dest))
 
     # Kaggle dataset-metadata.json (private by default!)
     dataset_meta = {
@@ -238,6 +255,7 @@ def prepare_kaggle_bundle(
         "output_dir": str(output_dir),
         "staged_model_ref": staged_ref,
         "staged_product_images": staged_products,
+        "staged_tryon_frames": staged_frames,
     }
 
 
@@ -346,7 +364,10 @@ class KaggleRenderBridge:
                 f"No .mp4 video found in Kaggle output directory: {out_dir} (output: {redact_secrets_in_text(out)})"
             )
 
-        src_mp4 = mp4_candidates[0]
+        exact_primary = next((p for p in mp4_candidates if p.name == f"{safe_vid}.mp4"), None)
+        non_raw = [p for p in mp4_candidates if not p.name.startswith("raw_") and not p.name.startswith("shot_")]
+        src_mp4 = exact_primary or (non_raw[0] if non_raw else mp4_candidates[0])
+
         raw_bytes = src_mp4.read_bytes()
         validate_file_upload(f"{safe_vid}.mp4", raw_bytes, kind="video")
 
@@ -356,12 +377,32 @@ class KaggleRenderBridge:
         tmp_mp4.write_bytes(raw_bytes)
         tmp_mp4.replace(final_mp4)
 
+        extra_outputs: list[str] = []
+        reel_src = next((p for p in mp4_candidates if p.name == f"{safe_vid}_reel.mp4"), None)
+        if reel_src is not None:
+            reel_bytes = reel_src.read_bytes()
+            validate_file_upload(f"{safe_vid}_reel.mp4", reel_bytes, kind="video")
+            final_reel = self.videos_dir / f"{safe_vid}_reel.mp4"
+            tmp_reel = final_reel.with_suffix(".mp4.tmp")
+            tmp_reel.write_bytes(reel_bytes)
+            tmp_reel.replace(final_reel)
+            extra_outputs.append(str(final_reel))
+
+        report_text = ""
+        report_candidates = list(out_dir.rglob("render_report.txt"))
+        if report_candidates:
+            report_text = redact_secrets_in_text(
+                report_candidates[0].read_text(encoding="utf-8", errors="ignore").strip()
+            )[:300]
+
         return {
             "ok": True,
             "dry_run": False,
             "video_id": safe_vid,
             "kernel_id": kernel_id,
             "output_video_path": str(final_mp4),
+            "extra_outputs": extra_outputs,
+            "render_report": report_text,
             "size_bytes": len(raw_bytes),
         }
 
@@ -377,7 +418,7 @@ class KaggleRenderBridge:
         staging_root: Path = DEFAULT_STAGING_DIR,
         dry_run: bool = False,
         poll_interval: int = 20,
-        max_polls: int = 90,
+        max_polls: int = 120,
     ) -> dict:
         bundle = prepare_kaggle_bundle(
             video_id,

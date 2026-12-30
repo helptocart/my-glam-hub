@@ -106,7 +106,14 @@ jobs:
           try:
               res = KaggleRenderBridge().download_output(vid)
               print(json.dumps(res, indent=2))
-              print(f"::notice title=Kaggle Download::Saved {res['output_video_path']} ({res['size_bytes']} bytes)")
+              extra = ", ".join(res.get("extra_outputs") or [])
+              rep = res.get("render_report") or ""
+              msg = redact_secrets_in_text(
+                  f"Saved {res['output_video_path']} ({res['size_bytes']} bytes)"
+                  + (f" | extra={extra}" if extra else "")
+                  + (f" | report={rep}" if rep else "")
+              ).replace("\n", " ")[:450]
+              print(f"::notice title=Kaggle Download::{msg}")
           except Exception as exc:
               msg = redact_secrets_in_text(str(exc)).replace("\n", " ")[:400]
               print(f"::error title=Kaggle Download Error::{msg}")
@@ -122,9 +129,16 @@ jobs:
           from src.security import redact_secrets_in_text
           vid = os.environ["TARGET_VIDEO_ID"]
           try:
-              res = KaggleRenderBridge().push_and_wait(vid, max_polls=90)
+              res = KaggleRenderBridge().push_and_wait(vid, max_polls=120)
               print(json.dumps(res, indent=2))
-              print(f"::notice title=Kaggle Render Complete::Saved {res['output_video_path']} ({res['size_bytes']} bytes)")
+              extra = ", ".join(res.get("extra_outputs") or [])
+              rep = res.get("render_report") or ""
+              msg = redact_secrets_in_text(
+                  f"Saved {res['output_video_path']} ({res['size_bytes']} bytes)"
+                  + (f" | extra={extra}" if extra else "")
+                  + (f" | report={rep}" if rep else "")
+              ).replace("\n", " ")[:450]
+              print(f"::notice title=Kaggle Render Complete::{msg}")
           except Exception as exc:
               msg = redact_secrets_in_text(str(exc)).replace("\n", " ")[:400]
               print(f"::error title=Kaggle Render Error::{msg}")
@@ -136,5 +150,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rendered-${{ inputs.video_id }}
-          path: data/videos/${{ inputs.video_id }}.mp4
+          path: data/videos/${{ inputs.video_id }}*.mp4
           retention-days: 14
