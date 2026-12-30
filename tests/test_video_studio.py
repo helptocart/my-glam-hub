@@ -129,7 +129,7 @@ class TestVideoStudio(unittest.TestCase):
         self.assertIn("hunyuanvideo-community/HunyuanVideo-1.5-Diffusers-480p_i2v_step_distilled", joined)
         self.assertIn("HunyuanVideo15ImageToVideoPipeline", joined)
         self.assertNotIn("Wan-AI", joined)
-        self.assertIn("enable_group_offload", joined)
+        self.assertIn("apply_group_offloading", joined)
         self.assertNotIn("enable_sequential_cpu_offload()", joined)
         self.assertNotIn("ngrok", joined.lower())
         self.assertNotIn("cloudflared", joined.lower())
