@@ -21,6 +21,8 @@
   ],
   "tryon_frames_dir": "/home/runner/work/my-glam-hub/my-glam-hub/data/tryon_frames/IND-DEMO-001",
   "output_video_path": "/home/runner/work/my-glam-hub/my-glam-hub/data/videos/IND-DEMO-001.mp4",
+  "clean_only": true,
+  "export_clean_and_reel": false,
   "overlay": {
     "top_badge": "#LOOK01  |  MYNTRA & FLIPKART",
     "price_drop_badge": "DROP -26.68%",

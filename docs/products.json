@@ -37,5 +37,18 @@
     "price_current": 22.0,
     "price_drop_alert": "DROP -24.14%",
     "affiliate_link": "https://example.com/aff/temu-cream-sweatshirt?subid=INTL-DEMO-001_intl_look02&utm_source=intl&utm_medium=short_video&utm_campaign=intl-demo-001"
+  },
+  {
+    "video_id": "IND-HULK-01",
+    "pipeline": "INDIA",
+    "look_code": "#LOOK03",
+    "video_title": "Hulk Printed Off-White Fleece Sweatshirt Try-On Under \u20b9799",
+    "product_name": "glitchez Men Hulk Printed Sweatshirt (Off White)",
+    "category": "Sweatshirt",
+    "platform_store": "Myntra",
+    "price_original": 1799.0,
+    "price_current": 755.0,
+    "price_drop_alert": "DROP -58.03%",
+    "affiliate_link": "https://www.myntra.com/sweatshirts/glitchez/glitchez-men-hulk-printed-sweatshirt/41696536/buy?subid=IND-HULK-01_india_look03&utm_source=india&utm_medium=short_video&utm_campaign=ind-hulk-01"
   }
 ]
